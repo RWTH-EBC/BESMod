@@ -1,0 +1,57 @@
+{
+  "stages": {
+    "reference_check": {
+      "result": "success",
+      "commit": "d3addf5d834c824121d11a02888b8c47c1762818",
+      "run": "https://github.com/RWTH-EBC/BESMod/actions/runs/46431347690",
+      "date": "2026-11-30 15:11 UTC",
+      "files": []
+    },
+    "html_check": {
+      "result": "success",
+      "commit": "d3addf5d834c824121d11a02888b8c47c1762818",
+      "run": "https://github.com/RWTH-EBC/BESMod/actions/runs/46431347690",
+      "date": "2026-11-30 15:11 UTC",
+      "files": []
+    },
+    "style_check": {
+      "result": "failure",
+      "commit": "d3addf5d834c824121d11a02888b8c47c1762818",
+      "run": "https://github.com/RWTH-EBC/BESMod/actions/runs/46431347690",
+      "date": "2026-11-30 15:11 UTC",
+      "files": [
+        "syntax/BESMod_StyleCheckLog.html"
+      ]
+    },
+    "naming_guideline": {
+      "result": "success",
+      "commit": "d3addf5d834c824121d11a02888b8c47c1762818",
+      "run": "https://github.com/RWTH-EBC/BESMod/actions/runs/46431347690",
+      "date": "2026-11-30 15:11 UTC",
+      "files": [
+        "naming_violations.txt"
+      ]
+    },
+    "model_check": {
+      "result": "success",
+      "commit": "d3addf5d834c824121d11a02888b8c47c1762818",
+      "run": "https://github.com/RWTH-EBC/BESMod/actions/runs/46431347690",
+      "date": "2026-11-30 15:11 UTC",
+      "files": []
+    },
+    "simulate": {
+      "result": "success",
+      "commit": "d3addf5d834c824121d11a02888b8c47c1762818",
+      "run": "https://github.com/RWTH-EBC/BESMod/actions/runs/46431347690",
+      "date": "2026-11-30 15:11 UTC",
+      "files": []
+    },
+    "regression": {
+      "result": "success",
+      "commit": "d3addf5d834c824121d11a02888b8c47c1762818",
+      "run": "https://github.com/RWTH-EBC/BESMod/actions/runs/46431347690",
+      "date": "2026-11-30 15:11 UTC",
+      "files": []
+    }
+  }
+}
