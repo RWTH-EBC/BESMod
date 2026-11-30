@@ -1,0 +1,14 @@
+Results of the CI stages, newest run: 766f24d2 (2026-11-30 15:15 UTC)
+https://github.com/RWTH-EBC/BESMod/actions/runs/46447707731
+
+Stage             Result    Commit    Date                  Run
+reference_check   not run yet
+html_check        success   766f24d2  2026-11-30 15:15 UTC  https://github.com/RWTH-EBC/BESMod/actions/runs/46447707731
+style_check       not run yet
+naming_guideline  not run yet
+model_check       not run yet
+simulate          not run yet
+regression        not run yet
+whitelists        not run yet
+
+Stages that did not run in the newest run show the results of the run given in the table.
