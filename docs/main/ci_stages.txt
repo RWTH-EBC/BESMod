@@ -1,14 +1,14 @@
-Results of the CI stages, newest run: 8d62ceff (2026-11-30 10:21 UTC)
-https://github.com/RWTH-EBC/BESMod/actions/runs/46385764067
+Results of the CI stages, newest run: 92cafc8d (2026-11-30 16:51 UTC)
+https://github.com/RWTH-EBC/BESMod/actions/runs/46449570905
 
 Stage             Result    Commit    Date                  Run
-reference_check   success   8d62ceff  2026-11-30 10:21 UTC  https://github.com/RWTH-EBC/BESMod/actions/runs/46385764067
-html_check        success   8d62ceff  2026-11-30 10:21 UTC  https://github.com/RWTH-EBC/BESMod/actions/runs/46385764067
-style_check       failure   8d62ceff  2026-11-30 10:21 UTC  https://github.com/RWTH-EBC/BESMod/actions/runs/46385764067
-naming_guideline  success   8d62ceff  2026-11-30 10:21 UTC  https://github.com/RWTH-EBC/BESMod/actions/runs/46385764067
-model_check       success   8d62ceff  2026-11-30 10:21 UTC  https://github.com/RWTH-EBC/BESMod/actions/runs/46385764067
-simulate          success   8d62ceff  2026-11-30 10:21 UTC  https://github.com/RWTH-EBC/BESMod/actions/runs/46385764067
-regression        success   8d62ceff  2026-11-30 10:21 UTC  https://github.com/RWTH-EBC/BESMod/actions/runs/46385764067
+reference_check   success   92cafc8d  2026-11-30 16:51 UTC  https://github.com/RWTH-EBC/BESMod/actions/runs/46449570905
+html_check        success   92cafc8d  2026-11-30 16:51 UTC  https://github.com/RWTH-EBC/BESMod/actions/runs/46449570905
+style_check       failure   92cafc8d  2026-11-30 16:51 UTC  https://github.com/RWTH-EBC/BESMod/actions/runs/46449570905
+naming_guideline  success   92cafc8d  2026-11-30 16:51 UTC  https://github.com/RWTH-EBC/BESMod/actions/runs/46449570905
+model_check       success   92cafc8d  2026-11-30 16:51 UTC  https://github.com/RWTH-EBC/BESMod/actions/runs/46449570905
+simulate          success   92cafc8d  2026-11-30 16:51 UTC  https://github.com/RWTH-EBC/BESMod/actions/runs/46449570905
+regression        success   92cafc8d  2026-11-30 16:51 UTC  https://github.com/RWTH-EBC/BESMod/actions/runs/46449570905
 whitelists        not run yet
 
 Stages that did not run in the newest run show the results of the run given in the table.
