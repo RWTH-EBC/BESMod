@@ -623,8 +623,18 @@ jobs:
           path: ${{ runner.temp }}/stage-results   # one folder per job, see keep_stage_results.py
       - name: Merge the results of this run
         run: |
-          mkdir -p ci-tests/result
-          for dir in "$RUNNER_TEMP"/stage-results/*/; do
+          STAGE_RESULTS="$RUNNER_TEMP/stage-results"
+          mkdir -p ci-tests/result "$STAGE_RESULTS"
+          # A single matching artifact is extracted directly into the path, without a
+          # folder with its name: move it into one
+          names="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" --paginate \
+            --jq '.artifacts[].name | select(endswith("-result"))')"
+          if [ "$(grep -c . <<< "$names")" == "1" ] && [ ! -d "$STAGE_RESULTS/$names" ]; then
+            mv "$STAGE_RESULTS" "$RUNNER_TEMP/single-artifact"
+            mkdir -p "$STAGE_RESULTS"
+            mv "$RUNNER_TEMP/single-artifact" "$STAGE_RESULTS/$names"
+          fi
+          for dir in "$STAGE_RESULTS"/*/; do
             [ -d "$dir" ] && cp -r "$dir." ci-tests/result/
           done
           true
