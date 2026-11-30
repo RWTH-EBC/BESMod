@@ -5,16 +5,14 @@
 # Requirements:
 #   - A self-hosted Linux runner with Docker and the labels [self-hosted, linux, dymola]
 #     that can reach the RWTH Dymola license server (license2.rz.rwth-aachen.de:50064).
-#   - Access to the Dymola image, set as organization or repository settings:
-#       vars.DYMOLA_IMAGE             image incl. tag (optional, default: GitLab image below)
-#       vars.DYMOLA_REGISTRY_USER     registry user   (required)
-#       secrets.DYMOLA_REGISTRY_TOKEN registry token  (required)
-#     GitLab registry (transition): a deploy token of EBC/EBC_intern/dymola-docker with
-#       scope read_registry; user = token name (gitlab+deploy-token-...), token = its value.
-#     GHCR (target): replace both values in the credentials blocks with
-#       ${{ github.actor }} / ${{ secrets.GITHUB_TOKEN }} and grant this repository read
-#       access to the package ("Manage Actions access").
-#     GitHub does not allow empty credentials, so both settings must exist.
+#   - Access to the Dymola image (repository RWTH-EBC/dymola-docker):
+#       vars.DYMOLA_IMAGE  image incl. tag (optional, organization or repository variable;
+#                          default: ghcr.io/rwth-ebc/dymola-docker:Dymola2024xRefresh1-micromamba)
+#     GHCR (ghcr.io/...): pulled with the GITHUB_TOKEN of the run. The package needs this
+#       repository with read access: package settings -> "Manage Actions access".
+#     Other registries (e.g. registry.git.nrw): set DYMOLA_IMAGE to the image there and
+#       vars.DYMOLA_REGISTRY_USER / secrets.DYMOLA_REGISTRY_TOKEN to a token with
+#       read_registry. Moving the image needs no change of this file.
 #   - Settings -> Actions -> General -> Workflow permissions:
 #     "Allow GitHub Actions to create and approve pull requests" (HTML correction PRs).
 #   - GitHub Pages served from the branch gh-pages, folder /docs. Results of a branch are
@@ -180,10 +178,10 @@ jobs:
     outputs:
       pushed: ${{ steps.push.outputs.pushed }}
     container:
-      image: ${{ vars.DYMOLA_IMAGE || 'registry.git.rwth-aachen.de/ebc/ebc_intern/dymola-docker:Dymola2024xRefresh1-micromamba' }}
-      credentials:
-        username: ${{ vars.DYMOLA_REGISTRY_USER }}
-        password: ${{ secrets.DYMOLA_REGISTRY_TOKEN }}
+      image: ${{ vars.DYMOLA_IMAGE || 'ghcr.io/rwth-ebc/dymola-docker:Dymola2024xRefresh1-micromamba' }}
+      credentials:   # GHCR: token of this run, other registries: organization settings
+        username: ${{ startsWith(vars.DYMOLA_IMAGE || 'ghcr.io/', 'ghcr.io/') && github.actor || vars.DYMOLA_REGISTRY_USER }}
+        password: ${{ startsWith(vars.DYMOLA_IMAGE || 'ghcr.io/', 'ghcr.io/') && secrets.GITHUB_TOKEN || secrets.DYMOLA_REGISTRY_TOKEN }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -256,10 +254,10 @@ jobs:
       issues: write
       packages: read
     container:
-      image: ${{ vars.DYMOLA_IMAGE || 'registry.git.rwth-aachen.de/ebc/ebc_intern/dymola-docker:Dymola2024xRefresh1-micromamba' }}
-      credentials:
-        username: ${{ vars.DYMOLA_REGISTRY_USER }}
-        password: ${{ secrets.DYMOLA_REGISTRY_TOKEN }}
+      image: ${{ vars.DYMOLA_IMAGE || 'ghcr.io/rwth-ebc/dymola-docker:Dymola2024xRefresh1-micromamba' }}
+      credentials:   # GHCR: token of this run, other registries: organization settings
+        username: ${{ startsWith(vars.DYMOLA_IMAGE || 'ghcr.io/', 'ghcr.io/') && github.actor || vars.DYMOLA_REGISTRY_USER }}
+        password: ${{ startsWith(vars.DYMOLA_IMAGE || 'ghcr.io/', 'ghcr.io/') && secrets.GITHUB_TOKEN || secrets.DYMOLA_REGISTRY_TOKEN }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -322,10 +320,10 @@ jobs:
       # needs.style_check.result is "success" because of continue-on-error
       outcome: ${{ steps.style.outcome }}
     container:
-      image: ${{ vars.DYMOLA_IMAGE || 'registry.git.rwth-aachen.de/ebc/ebc_intern/dymola-docker:Dymola2024xRefresh1-micromamba' }}
-      credentials:
-        username: ${{ vars.DYMOLA_REGISTRY_USER }}
-        password: ${{ secrets.DYMOLA_REGISTRY_TOKEN }}
+      image: ${{ vars.DYMOLA_IMAGE || 'ghcr.io/rwth-ebc/dymola-docker:Dymola2024xRefresh1-micromamba' }}
+      credentials:   # GHCR: token of this run, other registries: organization settings
+        username: ${{ startsWith(vars.DYMOLA_IMAGE || 'ghcr.io/', 'ghcr.io/') && github.actor || vars.DYMOLA_REGISTRY_USER }}
+        password: ${{ startsWith(vars.DYMOLA_IMAGE || 'ghcr.io/', 'ghcr.io/') && secrets.GITHUB_TOKEN || secrets.DYMOLA_REGISTRY_TOKEN }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -401,10 +399,10 @@ jobs:
     runs-on: [self-hosted, linux, dymola]
     timeout-minutes: 420
     container:
-      image: ${{ vars.DYMOLA_IMAGE || 'registry.git.rwth-aachen.de/ebc/ebc_intern/dymola-docker:Dymola2024xRefresh1-micromamba' }}
-      credentials:
-        username: ${{ vars.DYMOLA_REGISTRY_USER }}
-        password: ${{ secrets.DYMOLA_REGISTRY_TOKEN }}
+      image: ${{ vars.DYMOLA_IMAGE || 'ghcr.io/rwth-ebc/dymola-docker:Dymola2024xRefresh1-micromamba' }}
+      credentials:   # GHCR: token of this run, other registries: organization settings
+        username: ${{ startsWith(vars.DYMOLA_IMAGE || 'ghcr.io/', 'ghcr.io/') && github.actor || vars.DYMOLA_REGISTRY_USER }}
+        password: ${{ startsWith(vars.DYMOLA_IMAGE || 'ghcr.io/', 'ghcr.io/') && secrets.GITHUB_TOKEN || secrets.DYMOLA_REGISTRY_TOKEN }}
     strategy:
       fail-fast: false
       matrix:
@@ -440,10 +438,10 @@ jobs:
     runs-on: [self-hosted, linux, dymola]
     timeout-minutes: 420
     container:
-      image: ${{ vars.DYMOLA_IMAGE || 'registry.git.rwth-aachen.de/ebc/ebc_intern/dymola-docker:Dymola2024xRefresh1-micromamba' }}
-      credentials:
-        username: ${{ vars.DYMOLA_REGISTRY_USER }}
-        password: ${{ secrets.DYMOLA_REGISTRY_TOKEN }}
+      image: ${{ vars.DYMOLA_IMAGE || 'ghcr.io/rwth-ebc/dymola-docker:Dymola2024xRefresh1-micromamba' }}
+      credentials:   # GHCR: token of this run, other registries: organization settings
+        username: ${{ startsWith(vars.DYMOLA_IMAGE || 'ghcr.io/', 'ghcr.io/') && github.actor || vars.DYMOLA_REGISTRY_USER }}
+        password: ${{ startsWith(vars.DYMOLA_IMAGE || 'ghcr.io/', 'ghcr.io/') && secrets.GITHUB_TOKEN || secrets.DYMOLA_REGISTRY_TOKEN }}
     strategy:
       fail-fast: false
       matrix:
@@ -479,10 +477,10 @@ jobs:
     runs-on: [self-hosted, linux, dymola]
     timeout-minutes: 420
     container:
-      image: ${{ vars.DYMOLA_IMAGE || 'registry.git.rwth-aachen.de/ebc/ebc_intern/dymola-docker:Dymola2024xRefresh1-micromamba' }}
-      credentials:
-        username: ${{ vars.DYMOLA_REGISTRY_USER }}
-        password: ${{ secrets.DYMOLA_REGISTRY_TOKEN }}
+      image: ${{ vars.DYMOLA_IMAGE || 'ghcr.io/rwth-ebc/dymola-docker:Dymola2024xRefresh1-micromamba' }}
+      credentials:   # GHCR: token of this run, other registries: organization settings
+        username: ${{ startsWith(vars.DYMOLA_IMAGE || 'ghcr.io/', 'ghcr.io/') && github.actor || vars.DYMOLA_REGISTRY_USER }}
+        password: ${{ startsWith(vars.DYMOLA_IMAGE || 'ghcr.io/', 'ghcr.io/') && secrets.GITHUB_TOKEN || secrets.DYMOLA_REGISTRY_TOKEN }}
     strategy:
       fail-fast: false
       matrix:
@@ -537,10 +535,10 @@ jobs:
       contents: write
       packages: read
     container:
-      image: ${{ vars.DYMOLA_IMAGE || 'registry.git.rwth-aachen.de/ebc/ebc_intern/dymola-docker:Dymola2024xRefresh1-micromamba' }}
-      credentials:
-        username: ${{ vars.DYMOLA_REGISTRY_USER }}
-        password: ${{ secrets.DYMOLA_REGISTRY_TOKEN }}
+      image: ${{ vars.DYMOLA_IMAGE || 'ghcr.io/rwth-ebc/dymola-docker:Dymola2024xRefresh1-micromamba' }}
+      credentials:   # GHCR: token of this run, other registries: organization settings
+        username: ${{ startsWith(vars.DYMOLA_IMAGE || 'ghcr.io/', 'ghcr.io/') && github.actor || vars.DYMOLA_REGISTRY_USER }}
+        password: ${{ startsWith(vars.DYMOLA_IMAGE || 'ghcr.io/', 'ghcr.io/') && secrets.GITHUB_TOKEN || secrets.DYMOLA_REGISTRY_TOKEN }}
     steps:
       - uses: actions/checkout@v7
         with:
