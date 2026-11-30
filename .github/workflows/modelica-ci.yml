@@ -22,7 +22,7 @@
 #     an open pull request, otherwise removed after 14 days without commits).
 #
 # Commit keywords (as before on GitLab):
-#   no "ci_" keyword            -> full pipeline (always on the default branch)
+#   no keyword of this list     -> full pipeline (always on the default branch)
 #   ci_changed_only             -> full pipeline, only models changed in this branch
 #   ci_reference_check / ci_html / ci_style_check / ci_check_naming / ci_check /
 #   ci_simulate / ci_regression_test
@@ -34,8 +34,8 @@
 # can be entered in the field ci_keywords (empty: full pipeline). GitHub only offers
 # "Run workflow" (and the automatic restart after new reference results) once this
 # file exists on the default branch.
-# Note: the whole commit message is searched, so do not mention keywords in the
-# description of a commit. Commits without changed files (e.g. --allow-empty) do not
+# Note: the whole commit message is searched (exact words, ci_check does not match
+# ci_check_naming), so do not mention keywords in the description of a commit. Commits without changed files (e.g. --allow-empty) do not
 # start the workflow because of the paths-ignore filter.
 #
 # Automatic actions of the CI (pushed with GITHUB_TOKEN as github-actions[bot]):
@@ -119,13 +119,59 @@ jobs:
             -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" >/dev/null \
             || echo "::warning::Could not set the commit status."
 
+  keywords:
+    # Selects the stages from the commit keywords. Exact words are compared, which
+    # contains() in a job condition cannot do (ci_check would match ci_check_naming).
+    name: Commit keywords
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      reference_check: ${{ steps.parse.outputs.reference_check }}
+      html: ${{ steps.parse.outputs.html }}
+      style_check: ${{ steps.parse.outputs.style_check }}
+      check_naming: ${{ steps.parse.outputs.check_naming }}
+      check: ${{ steps.parse.outputs.check }}
+      simulate: ${{ steps.parse.outputs.simulate }}
+      regression_test: ${{ steps.parse.outputs.regression_test }}
+      create_model_whitelist: ${{ steps.parse.outputs.create_model_whitelist }}
+      create_example_whitelist: ${{ steps.parse.outputs.create_example_whitelist }}
+    steps:
+      - name: Read the keywords of the commit message
+        id: parse
+        env:
+          MESSAGE: ${{ github.event.head_commit.message || inputs.ci_keywords }}
+          ON_DEFAULT_BRANCH: ${{ github.ref_name == github.event.repository.default_branch }}
+        run: |
+          words="$(printf '%s' "$MESSAGE" | tr -c 'A-Za-z0-9_' '\n' | grep -x 'ci_[a-z_]*' | sort -u || true)"
+          has() { grep -qx "$1" <<< "$words"; }
+          stage_keyword=false
+          for keyword in ci_changed_only ci_reference_check ci_html ci_style_check ci_check_naming \
+              ci_check ci_simulate ci_regression_test ci_create_model_whitelist ci_create_example_whitelist; do
+            has "$keyword" && stage_keyword=true
+          done
+          all=false
+          if [ "$ON_DEFAULT_BRANCH" == "true" ] || [ "$stage_keyword" == "false" ] || has ci_changed_only; then
+            all=true
+          fi
+          stage() { if [ "$all" == "true" ] || has "$1"; then echo true; else echo false; fi; }
+          only() { if has "$1"; then echo true; else echo false; fi; }
+          {
+            echo "reference_check=$(stage ci_reference_check)"
+            echo "html=$(stage ci_html)"
+            echo "style_check=$(stage ci_style_check)"
+            echo "check_naming=$(stage ci_check_naming)"
+            echo "check=$(stage ci_check)"
+            echo "simulate=$(stage ci_simulate)"
+            echo "regression_test=$(stage ci_regression_test)"
+            echo "create_model_whitelist=$(only ci_create_model_whitelist)"
+            echo "create_example_whitelist=$(only ci_create_example_whitelist)"
+          } | tee -a "$GITHUB_OUTPUT"
+          echo "Keywords found: $(tr '\n' ' ' <<< "$words")"
+
   reference_check:
     name: Reference results
-    if: >-
-      github.ref_name == github.event.repository.default_branch
-      || !contains((github.event.head_commit.message || inputs.ci_keywords), 'ci_')
-      || contains((github.event.head_commit.message || inputs.ci_keywords), 'ci_changed_only')
-      || contains((github.event.head_commit.message || inputs.ci_keywords), 'ci_reference_check')
+    needs: keywords
+    if: needs.keywords.outputs.reference_check == 'true'
     runs-on: [self-hosted, linux, dymola]
     timeout-minutes: 420
     permissions:
@@ -198,13 +244,10 @@ jobs:
 
   html_check:
     name: HTML check
-    needs: reference_check
+    needs: [keywords, reference_check]
     if: >-
       !cancelled() && !contains(needs.*.result, 'failure') && (
-        github.ref_name == github.event.repository.default_branch
-        || !contains((github.event.head_commit.message || inputs.ci_keywords), 'ci_')
-        || contains((github.event.head_commit.message || inputs.ci_keywords), 'ci_changed_only')
-        || contains((github.event.head_commit.message || inputs.ci_keywords), 'ci_html'))
+        needs.keywords.outputs.html == 'true')
     runs-on: [self-hosted, linux, dymola]
     timeout-minutes: 60
     permissions:
@@ -268,13 +311,10 @@ jobs:
 
   style_check:
     name: Style check
-    needs: reference_check
+    needs: [keywords, reference_check]
     if: >-
       !cancelled() && !contains(needs.*.result, 'failure') && (
-        github.ref_name == github.event.repository.default_branch
-        || !contains((github.event.head_commit.message || inputs.ci_keywords), 'ci_')
-        || contains((github.event.head_commit.message || inputs.ci_keywords), 'ci_changed_only')
-        || contains((github.event.head_commit.message || inputs.ci_keywords), 'ci_style_check'))
+        needs.keywords.outputs.style_check == 'true')
     runs-on: [self-hosted, linux, dymola]
     timeout-minutes: 120
     continue-on-error: true   # was allow_failure: true on GitLab
@@ -320,11 +360,8 @@ jobs:
   naming_guideline:
     name: Naming guideline
     # Only reports violations in changed files (artifact), never fails - as on GitLab.
-    if: >-
-      github.ref_name == github.event.repository.default_branch
-      || !contains((github.event.head_commit.message || inputs.ci_keywords), 'ci_')
-      || contains((github.event.head_commit.message || inputs.ci_keywords), 'ci_changed_only')
-      || contains((github.event.head_commit.message || inputs.ci_keywords), 'ci_check_naming')
+    needs: keywords
+    if: needs.keywords.outputs.check_naming == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     continue-on-error: true
@@ -357,13 +394,10 @@ jobs:
 
   model_check:
     name: Check ${{ matrix.name }}
-    needs: [reference_check, html_check]
+    needs: [keywords, reference_check, html_check]
     if: >-
       !cancelled() && !contains(needs.*.result, 'failure') && (
-        github.ref_name == github.event.repository.default_branch
-        || !contains((github.event.head_commit.message || inputs.ci_keywords), 'ci_')
-        || contains((github.event.head_commit.message || inputs.ci_keywords), 'ci_changed_only')
-        || contains((github.event.head_commit.message || inputs.ci_keywords), 'ci_check'))
+        needs.keywords.outputs.check == 'true')
     runs-on: [self-hosted, linux, dymola]
     timeout-minutes: 420
     container:
@@ -399,13 +433,10 @@ jobs:
 
   simulate:
     name: Simulate ${{ matrix.name }}
-    needs: [reference_check, html_check, model_check]
+    needs: [keywords, reference_check, html_check, model_check]
     if: >-
       !cancelled() && !contains(needs.*.result, 'failure') && (
-        github.ref_name == github.event.repository.default_branch
-        || !contains((github.event.head_commit.message || inputs.ci_keywords), 'ci_')
-        || contains((github.event.head_commit.message || inputs.ci_keywords), 'ci_changed_only')
-        || contains((github.event.head_commit.message || inputs.ci_keywords), 'ci_simulate'))
+        needs.keywords.outputs.simulate == 'true')
     runs-on: [self-hosted, linux, dymola]
     timeout-minutes: 420
     container:
@@ -441,13 +472,10 @@ jobs:
 
   regression:
     name: Regression ${{ matrix.name }}
-    needs: [reference_check, html_check, model_check, simulate]
+    needs: [keywords, reference_check, html_check, model_check, simulate]
     if: >-
       !cancelled() && !contains(needs.*.result, 'failure') && (
-        github.ref_name == github.event.repository.default_branch
-        || !contains((github.event.head_commit.message || inputs.ci_keywords), 'ci_')
-        || contains((github.event.head_commit.message || inputs.ci_keywords), 'ci_changed_only')
-        || contains((github.event.head_commit.message || inputs.ci_keywords), 'ci_regression_test'))
+        needs.keywords.outputs.regression_test == 'true')
     runs-on: [self-hosted, linux, dymola]
     timeout-minutes: 420
     container:
@@ -499,9 +527,10 @@ jobs:
 
   whitelists:
     name: Create whitelists
+    needs: keywords
     if: >-
-      contains((github.event.head_commit.message || inputs.ci_keywords), 'ci_create_model_whitelist')
-      || contains((github.event.head_commit.message || inputs.ci_keywords), 'ci_create_example_whitelist')
+      needs.keywords.outputs.create_model_whitelist == 'true'
+      || needs.keywords.outputs.create_example_whitelist == 'true'
     runs-on: [self-hosted, linux, dymola]
     timeout-minutes: 420
     permissions:
@@ -518,14 +547,14 @@ jobs:
           fetch-depth: 0
       - uses: ./.github/actions/setup-modelica-ci
       - name: Create check whitelist
-        if: contains((github.event.head_commit.message || inputs.ci_keywords), 'ci_create_model_whitelist')
+        if: needs.keywords.outputs.create_model_whitelist == 'true'
         continue-on-error: true
         run: |
           xvfb-run -n 77 python -m ModelicaPyCI.unittest.validatetest --dym-options DYM_CHECK --create-whitelist-flag \
             --startup-mos "$STARTUP_MOS" --min-number-of-unused-licences "$MIN_FREE_LICENSES" \
             --additional-libraries-to-load --packages $ALL_PACKAGES --library "$LIBRARY"
       - name: Create simulate whitelist
-        if: contains((github.event.head_commit.message || inputs.ci_keywords), 'ci_create_example_whitelist')
+        if: needs.keywords.outputs.create_example_whitelist == 'true'
         continue-on-error: true
         run: |
           xvfb-run -n 77 python -m ModelicaPyCI.unittest.validatetest --dym-options DYM_SIM --create-whitelist-flag \
@@ -771,7 +800,7 @@ jobs:
 
   dispatch_status:
     name: Report restarted run (result)
-    needs: [dispatch_status_start, reference_check, html_check, style_check, naming_guideline, model_check, simulate, regression, whitelists, publish]
+    needs: [dispatch_status_start, keywords, reference_check, html_check, style_check, naming_guideline, model_check, simulate, regression, whitelists, publish]
     # always(): also report cancelled runs, otherwise the status would stay pending
     if: ${{ always() && github.event_name == 'workflow_dispatch' }}
     runs-on: ubuntu-latest
