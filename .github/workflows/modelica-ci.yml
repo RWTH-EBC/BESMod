@@ -44,7 +44,9 @@
 #   - HTML errors are corrected on the branch correct_HTML_<branch> with a pull request
 #   - failed regression tests are plotted
 #   - results are published on GitHub Pages (kept as long as the branch has an open pull
-#     request, otherwise removed 14 days after the last commit)
+#     request, otherwise removed 14 days after the last commit or when the branch is
+#     deleted). Stages that did not run keep the results of their last run; ci_stages.txt
+#     in the results of a branch shows from which commit and run each stage is.
 #   - one CI summary comment per pull request, posted again at the end of the pull request
 #     on every run (the previous one is deleted): stage results, failed regression tests
 #     and changed reference results (deviations compared to the default branch, plots
@@ -589,8 +591,14 @@ jobs:
         continue-on-error: true
         with:
           pattern: "*-result"
-          merge-multiple: true
-          path: ci-tests/result
+          path: ${{ runner.temp }}/stage-results   # one folder per job, see keep_stage_results.py
+      - name: Merge the results of this run
+        run: |
+          mkdir -p ci-tests/result
+          for dir in "$RUNNER_TEMP"/stage-results/*/; do
+            [ -d "$dir" ] && cp -r "$dir." ci-tests/result/
+          done
+          true
       - name: Summarise reference changes and regression errors
         if: github.ref_name != github.event.repository.default_branch
         run: |
@@ -602,6 +610,20 @@ jobs:
             --main-branch "$MAIN_BRANCH" --page-url "$PAGE_URL/$GITHUB_REF_NAME" \
             --summary-file "$RUNNER_TEMP/ci_summary.md" --reference-changes-flag --regression-errors-flag \
             || echo "::warning::Could not summarise the reference results."
+      - name: Keep the results of stages that did not run
+        # e.g. a run with ci_html keeps the style check results of the last full run
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          PAGES_DIR="$RUNNER_TEMP/gh-pages"
+          REPO_URL="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          if git ls-remote --exit-code --heads "$REPO_URL" gh-pages >/dev/null; then
+            git clone -q --depth 1 --branch gh-pages "$REPO_URL" "$PAGES_DIR"
+          fi
+          python .github/scripts/keep_stage_results.py --stage-results "$RUNNER_TEMP/stage-results" \
+            --result-dir ci-tests/result --old-dir "$PAGES_DIR/docs/$GITHUB_REF_NAME" \
+            --sha "$GITHUB_SHA" --run-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+            || echo "::warning::Could not keep the results of earlier runs."
       - name: Create index of the results
         run: |
           if [ -d ci-tests/result ] && [ -n "$(ls -A ci-tests/result)" ]; then
@@ -615,7 +637,9 @@ jobs:
           REPO_URL="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           git config --global user.name "github-actions[bot]"
           git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if git ls-remote --exit-code --heads "$REPO_URL" gh-pages >/dev/null; then
+          if [ -d "$PAGES_DIR/.git" ]; then
+            echo "Using the gh-pages branch cloned before"
+          elif git ls-remote --exit-code --heads "$REPO_URL" gh-pages >/dev/null; then
             git clone --depth 1 --branch gh-pages "$REPO_URL" "$PAGES_DIR"
           else
             mkdir -p "$PAGES_DIR/docs"
@@ -632,7 +656,8 @@ jobs:
             mkdir -p "docs/$GITHUB_REF_NAME"
             cp -r "$GITHUB_WORKSPACE/ci-tests/result/." "docs/$GITHUB_REF_NAME/"
           fi
-          # Remove results of branches without an open pull request and without commits for 14 days
+          # Remove results of deleted branches and of branches without an open pull request
+          # and without commits for 14 days
           for folder in docs/*/; do
             name="$(basename "$folder")"
             case "$name" in main|master|development|"$MAIN_BRANCH") continue ;; esac
@@ -641,7 +666,14 @@ jobs:
               echo "Keeping results of $name (open pull request)"
               continue
             fi
-            last_commit="$(gh api "repos/$GITHUB_REPOSITORY/branches/$name" --jq '.commit.commit.committer.date' 2>/dev/null)" || continue
+            if ! last_commit="$(gh api "repos/$GITHUB_REPOSITORY/branches/$name" --jq '.commit.commit.committer.date' 2>"$RUNNER_TEMP/gh_error")"; then
+              # only folders with results of a branch (branch names with / create nested folders)
+              if grep -q "HTTP 404" "$RUNNER_TEMP/gh_error" && [ -f "${folder}index.html" ]; then
+                echo "Removing results of $name (branch deleted)"
+                rm -rf "$folder"
+              fi
+              continue
+            fi
             age_days=$(( ( $(date +%s) - $(date -d "$last_commit" +%s) ) / 86400 ))
             if [ "$age_days" -ge 14 ]; then
               echo "Removing results of $name (no commits for $age_days days)"
