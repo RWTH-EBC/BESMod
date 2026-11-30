@@ -1,11 +1,11 @@
-Results of the CI stages, newest run: c8affee7 (2026-11-30 08:11 UTC)
-https://github.com/RWTH-EBC/BESMod/actions/runs/46378980246
+Results of the CI stages, newest run: c349da82 (2026-11-30 08:38 UTC)
+https://github.com/RWTH-EBC/BESMod/actions/runs/46383127440
 
 Stage             Result    Commit    Date                  Run
 reference_check   not run yet
 html_check        success   c8affee7  2026-11-30 08:04 UTC  https://github.com/RWTH-EBC/BESMod/actions/runs/46378238546
 style_check       success   c8affee7  2026-11-30 08:11 UTC  https://github.com/RWTH-EBC/BESMod/actions/runs/46378980246
-naming_guideline  not run yet
+naming_guideline  success   c349da82  2026-11-30 08:38 UTC  https://github.com/RWTH-EBC/BESMod/actions/runs/46383127440
 model_check       not run yet
 simulate          not run yet
 regression        not run yet
