@@ -1,9 +1,9 @@
-Results of the CI stages, newest run: 5e2f1603 (2026-11-30 08:47 UTC)
-https://github.com/RWTH-EBC/BESMod/actions/runs/46384322780
+Results of the CI stages, newest run: 5e2f1603 (2026-11-30 08:51 UTC)
+https://github.com/RWTH-EBC/BESMod/actions/runs/46384948673
 
 Stage             Result    Commit    Date                  Run
 reference_check   not run yet
-html_check        success   c8affee7  2026-11-30 08:04 UTC  https://github.com/RWTH-EBC/BESMod/actions/runs/46378238546
+html_check        success   5e2f1603  2026-11-30 08:51 UTC  https://github.com/RWTH-EBC/BESMod/actions/runs/46384948673
 style_check       success   c8affee7  2026-11-30 08:11 UTC  https://github.com/RWTH-EBC/BESMod/actions/runs/46378980246
 naming_guideline  success   5e2f1603  2026-11-30 08:47 UTC  https://github.com/RWTH-EBC/BESMod/actions/runs/46384322780
 model_check       not run yet
