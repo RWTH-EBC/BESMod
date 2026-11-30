@@ -6,6 +6,13 @@
       "run": "https://github.com/RWTH-EBC/BESMod/actions/runs/46378238546",
       "date": "2026-11-30 08:04 UTC",
       "files": []
+    },
+    "style_check": {
+      "result": "success",
+      "commit": "c8affee7bfd03fc94aab91f2c7029ac9efdd25a9",
+      "run": "https://github.com/RWTH-EBC/BESMod/actions/runs/46378980246",
+      "date": "2026-11-30 08:11 UTC",
+      "files": []
     }
   }
 }
